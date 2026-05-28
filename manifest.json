@@ -1,0 +1,17 @@
+{
+  "name": "Hisab Pro - Expense Tracker",
+  "short_name": "Hisab Pro",
+  "description": "Premium, modern, and offline-first expense tracker with budget system and calculator.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#070B14",
+  "theme_color": "#6366F1",
+  "icons": [
+    {
+      "src": "logo.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

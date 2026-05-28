@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Expense Tracker Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0F172A">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-gradient: linear-gradient(135deg, #6366F1 0%, #A855F7 100%);
+            --secondary: #10B981;
+            --danger: #FF4757;
+            --warning: #FFA502;
+            --bg-dark: #070B14;
+            --card-dark: #121826;
+            --text-dark: #F8FAFC;
+            --text-muted-dark: #94A3B8;
+            --bg-light: #F8FAFC;
+            --card-light: #FFFFFF;
+            --text-light: #0F172A;
+            --text-muted-light: #64748B;
+            --nav-height: 75px;
+            --safe-area-bottom: env(safe-area-inset-bottom);
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-dark);
+            transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s;
+            overflow-x: hidden;
+            min-height: 100vh;
+            padding-bottom: calc(var(--nav-height) + 40px + var(--safe-area-bottom));
+            line-height: 1.6;
+        }
+
+        body.light-mode {
+            background-color: var(--bg-light);
+            color: var(--text-light);
+            --glass: rgba(0, 0, 0, 0.02);
+            --glass-border: rgba(0, 0, 0, 0.05);
+        }
+
+        /* --- Animations --- */
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- Layout --- */
+        .container { padding: 0 20px; max-width: 500px; margin: 0 auto; }
+        .hidden { display: none !important; }
+
+        /* --- Premium Cards --- */
+        .card {
+            background: var(--card-dark);
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .light-mode .card {
+            background: var(--card-light);
+            box-shadow: 0 15px 30px -10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #F1F5F9;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 100%;
+            background: linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0) 100%);
+            pointer-events: none;
+        }
+
+        /* --- Header --- */
+        header {
+            padding: 25px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(7, 11, 20, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .light-mode header { background: rgba(248, 250, 252, 0.8); }
+        .app-logo-text { font-size: 24px; font-weight: 800; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .header-btns { display: flex; gap: 12px; }
+        .icon-circle {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: inherit;
+            transition: all 0.2s;
+        }
+        .icon-circle:active { transform: scale(0.9); background: var(--glass-border); }
+
+        /* --- Dashboard --- */
+        .balance-card {
+            background: var(--primary-gradient);
+            color: white;
+            text-align: center;
+            padding: 35px 20px;
+            border: none;
+        }
+        .balance-label { font-size: 14px; opacity: 0.8; font-weight: 500; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+        .balance-amount { font-size: 42px; font-weight: 800; margin-bottom: 20px; }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 10px; }
+        .stat-item { background: rgba(255, 255, 255, 0.1); padding: 15px; border-radius: 20px; backdrop-filter: blur(5px); }
+        .stat-label { font-size: 12px; opacity: 0.7; margin-bottom: 4px; }
+        .stat-value { font-size: 16px; font-weight: 700; }
+
+        /* --- Section Titles --- */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            padding: 0 5px;
+        }
+        .section-title { font-size: 18px; font-weight: 700; }
+        .view-all { font-size: 13px; color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer; }
+
+        /* --- Expense List --- */
+        .expense-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            background: var(--glass);
+            border-radius: 22px;
+            margin-bottom: 12px;
+            border: 1px solid var(--glass-border);
+            animation: slideUp 0.4s ease backwards;
+        }
+        .light-mode .expense-item { background: #F8FAFC; border: 1px solid #F1F5F9; }
+        .cat-icon {
+            width: 50px; height: 50px;
+            border-radius: 16px;
+            background: var(--primary-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 20px;
+            color: white;
+            box-shadow: 0 8px 15px rgba(99, 102, 241, 0.2);
+        }
+        .exp-details { flex: 1; }
+        .exp-name { font-weight: 700; font-size: 16px; margin-bottom: 2px; }
+        .exp-meta { font-size: 12px; color: var(--text-muted-dark); font-weight: 500; }
+        .light-mode .exp-meta { color: var(--text-muted-light); }
+        .exp-amount-group { text-align: right; }
+        .exp-amount { font-weight: 800; font-size: 16px; color: var(--danger); }
+        .exp-amount.positive { color: var(--secondary); }
+
+        /* --- Navigation --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 20px; left: 20px; right: 20px;
+            height: var(--nav-height);
+            background: rgba(18, 24, 38, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-radius: 25px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 10px;
+            border: 1px solid var(--glass-border);
+            z-index: 2000;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+        .light-mode .bottom-nav { background: rgba(255, 255, 255, 0.9); box-shadow: 0 15px 30px rgba(0,0,0,0.08); }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted-dark);
+            cursor: pointer;
+            width: 55px; height: 55px;
+            border-radius: 18px;
+            transition: all 0.3s;
+        }
+        .light-mode .nav-item { color: var(--text-muted-light); }
+        .nav-item.active { color: white; background: var(--primary-gradient); box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3); }
+        .nav-item svg { width: 22px; height: 22px; }
+        .nav-label { font-size: 10px; font-weight: 700; margin-top: 4px; display: none; }
+        .nav-item.active .nav-label { display: block; }
+
+        /* --- Floating Action Button --- */
+        .fab {
+            position: fixed;
+            bottom: 110px; right: 25px;
+            width: 65px; height: 65px;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 15px 30px rgba(99, 102, 241, 0.4);
+            cursor: pointer;
+            z-index: 1500;
+            border: none;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .fab:active { transform: scale(0.85) rotate(90deg); }
+
+        /* --- Calculator --- */
+        .calc-screen {
+            background: #000;
+            border-radius: 24px;
+            padding: 30px;
+            text-align: right;
+            margin-bottom: 20px;
+            border: 1px solid #222;
+        }
+        .calc-history { font-size: 16px; color: #666; min-height: 24px; margin-bottom: 10px; font-weight: 500; }
+        .calc-main { font-size: 48px; font-weight: 800; color: white; overflow: hidden; }
+        .calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .key {
+            aspect-ratio: 1;
+            border-radius: 22px;
+            border: none;
+            font-size: 22px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            background: #1A1F2C;
+            color: white;
+        }
+        .light-mode .key { background: #F1F5F9; color: #0F172A; }
+        .key:active { transform: scale(0.9); opacity: 0.8; }
+        .key.operator { background: #2D3548; color: var(--primary); }
+        .key.action { background: var(--primary-gradient); color: white; }
+        .key.double { grid-column: span 1; }
+
+        /* --- Progress Bars --- */
+        .progress-wrapper { margin-top: 20px; }
+        .progress-info { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+        .progress-track { height: 12px; background: var(--glass); border-radius: 10px; overflow: hidden; border: 1px solid var(--glass-border); }
+        .progress-fill { height: 100%; background: var(--primary-gradient); border-radius: 10px; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* --- Modal --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 3000;
+        }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
+        .modal-content {
+            background: var(--card-dark);
+            width: 100%;
+            max-width: 500px;
+            border-radius: 35px 35px 0 0;
+            padding: 30px;
+            animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1) forwards;
+        }
+        .light-mode .modal-content { background: var(--card-light); }
+        
+        /* --- Forms --- */
+        .input-group { margin-bottom: 20px; }
+        .input-label { display: block; font-size: 13px; font-weight: 700; color: var(--text-muted-dark); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .light-mode .input-label { color: var(--text-muted-light); }
+        .custom-input {
+            width: 100%;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 16px 20px;
+            color: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .custom-input:focus { border-color: var(--primary); background: rgba(99, 102, 241, 0.05); }
+        
+        .pill-container { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .cat-pill {
+            padding: 10px 18px;
+            border-radius: 15px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .cat-pill.active { background: var(--primary-gradient); color: white; border: none; transform: scale(1.05); }
+
+        .btn-primary {
+            width: 100%;
+            padding: 18px;
+            border-radius: 20px;
+            border: none;
+            background: var(--primary-gradient);
+            color: white;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+            transition: all 0.2s;
+        }
+        .btn-primary:active { transform: scale(0.96); }
+
+        /* --- Toast --- */
+        #toast {
+            position: fixed;
+            top: 30px; left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(255, 255, 255, 0.95);
+            color: #000;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: 700;
+            z-index: 5000;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* --- Chart Customization --- */
+        .chart-box { height: 280px; width: 100%; margin: 10px 0; }
+
+        /* --- Profile --- */
+        .profile-hero { text-align: center; padding: 20px 0; }
+        .avatar-glow {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.5);
+            position: relative;
+        }
+        .avatar-glow::after {
+            content: '';
+            position: absolute;
+            top: -5px; left: -5px; right: -5px; bottom: -5px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            opacity: 0.3;
+        }
+        .profile-name { font-size: 24px; font-weight: 800; margin-bottom: 5px; }
+        .profile-tag { font-size: 14px; color: var(--text-muted-dark); font-weight: 600; }
+
+        .settings-group { margin-top: 30px; }
+        .settings-link {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+            background: var(--glass);
+            border-radius: 22px;
+            margin-bottom: 12px;
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .settings-link:active { background: var(--glass-border); transform: translateX(5px); }
+        .settings-icon {
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            color: var(--primary);
+        }
+        .settings-text { flex: 1; font-weight: 700; font-size: 15px; }
+    </style>
+</head>
+<body>
+
+    <div id="toast">সফল হয়েছে!</div>
+
+    <header>
+        <div class="app-logo-text" id="app-title">Hisab Pro</div>
+        <div class="header-btns">
+            <div class="icon-circle" onclick="toggleTheme()" id="theme-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </div>
+            <div class="icon-circle" onclick="toggleLanguage()" style="font-size: 12px; font-weight: 800;" id="lang-btn">EN</div>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <!-- Home / Dashboard -->
+        <section id="home-sec" class="active">
+            <div class="card balance-card">
+                <div class="balance-label" id="lbl-total-spent">মোট ব্যয়</div>
+                <div class="balance-amount" id="val-total-spent">৳ 0</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label" id="lbl-monthly">এই মাসে</div>
+                        <div class="stat-value" id="val-monthly">৳ 0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label" id="lbl-weekly">এই সপ্তাহে</div>
+                        <div class="stat-value" id="val-weekly">৳ 0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <div class="section-title" id="lbl-analysis">বিশ্লেষণ</div>
+            </div>
+            <div class="card">
+                <div class="chart-box">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <div class="section-title" id="lbl-recent">সাম্প্রতিক লেনদেন</div>
+                <div class="view-all" onclick="switchTab('exp-sec')" id="lbl-view-all">সব দেখুন</div>
+            </div>
+            <div id="recent-list">
+                <!-- Items injected here -->
+            </div>
+        </section>
+
+        <!-- Full Expenses List -->
+        <section id="exp-sec" class="hidden">
+            <div class="section-header">
+                <div class="section-title" id="lbl-all-exp">সব লেনদেন</div>
+            </div>
+            <div id="full-list">
+                <!-- Full list injected here -->
+            </div>
+        </section>
+
+        <!-- Budget Target -->
+        <section id="budget-sec" class="hidden">
+            <div class="section-header">
+                <div class="section-title" id="lbl-budget-status">বাজেট লক্ষ্য</div>
+            </div>
+            
+            <div class="card">
+                <div class="progress-wrapper">
+                    <div class="progress-info">
+                        <span id="lbl-m-budget">মাসিক বাজেট</span>
+                        <span id="txt-m-budget">৳ 0 / ৳ 0</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="bar-m-budget" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="progress-wrapper" style="margin-bottom: 20px;">
+                    <div class="progress-info">
+                        <span id="lbl-w-budget">সাপ্তাহিক বাজেট</span>
+                        <span id="txt-w-budget">৳ 0 / ৳ 0</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="bar-w-budget" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="openBudgetModal()" id="btn-set-budget">বাজেট সেট করুন</button>
+            </div>
+        </section>
+
+        <!-- Calculator -->
+        <section id="calc-sec" class="hidden">
+            <div class="section-header">
+                <div class="section-title" id="lbl-calculator">ক্যালকুলেটর</div>
+                <div class="view-all" onclick="showCalcHistory()" id="lbl-history">ইতিহাস</div>
+            </div>
+            <div class="card" style="padding: 15px;">
+                <div class="calc-screen">
+                    <div class="calc-history" id="calc-hist"></div>
+                    <div class="calc-main" id="calc-display">0</div>
+                </div>
+                <div class="calc-keys">
+                    <button class="key operator" onclick="cAction('AC')">AC</button>
+                    <button class="key operator" onclick="cAction('DEL')">⌫</button>
+                    <button class="key operator" onclick="cOp('%')">%</button>
+                    <button class="key operator" onclick="cOp('/')">÷</button>
+                    
+                    <button class="key" onclick="cNum('7')">7</button>
+                    <button class="key" onclick="cNum('8')">8</button>
+                    <button class="key" onclick="cNum('9')">9</button>
+                    <button class="key operator" onclick="cOp('*')">×</button>
+                    
+                    <button class="key" onclick="cNum('4')">4</button>
+                    <button class="key" onclick="cNum('5')">5</button>
+                    <button class="key" onclick="cNum('6')">6</button>
+                    <button class="key operator" onclick="cOp('-')">−</button>
+                    
+                    <button class="key" onclick="cNum('1')">1</button>
+                    <button class="key" onclick="cNum('2')">2</button>
+                    <button class="key" onclick="cNum('3')">3</button>
+                    <button class="key operator" onclick="cOp('+')">+</button>
+                    
+                    <button class="key" onclick="cNum('0')">0</button>
+                    <button class="key" onclick="cNum('.')">.</button>
+                    <button class="key action double" style="grid-column: span 2;" onclick="cEqual()">=</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Profile -->
+        <section id="prof-sec" class="hidden">
+            <div class="card profile-hero">
+                <div class="avatar-glow">TI</div>
+                <h2 class="profile-name">Md. Tanim Iqbal</h2>
+                <p class="profile-tag">tamimjobs01@gmail.com</p>
+            </div>
+
+            <div class="settings-group">
+                <div class="settings-link" onclick="exportData()">
+                    <div class="settings-icon">📥</div>
+                    <div class="settings-text" id="lbl-export">ডেটা এক্সপোর্ট</div>
+                </div>
+                <div class="settings-link" onclick="document.getElementById('import-file').click()">
+                    <div class="settings-icon">📤</div>
+                    <div class="settings-text" id="lbl-import">ডেটা ইমপোর্ট</div>
+                    <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
+                </div>
+                <div class="settings-link" onclick="resetApp()" style="color: var(--danger);">
+                    <div class="settings-icon" style="color: var(--danger);">🗑️</div>
+                    <div class="settings-text" id="lbl-reset">সব মুছুন</div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Nav Bar -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('home-sec')" id="nav-h">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            <span class="nav-label" id="nav-h-t">হোম</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('exp-sec')" id="nav-e">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            <span class="nav-label" id="nav-e-t">ব্যয়</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('budget-sec')" id="nav-b">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            <span class="nav-label" id="nav-b-t">বাজেট</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('calc-sec')" id="nav-c">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="16" y2="10"></line></svg>
+            <span class="nav-label" id="nav-c-t">হিসাব</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('prof-sec')" id="nav-p">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            <span class="nav-label" id="nav-p-t">প্রোফাইল</span>
+        </div>
+    </nav>
+
+    <button class="fab" onclick="openExpModal()">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+
+    <!-- Expense Modal -->
+    <div class="modal-overlay" id="modal-exp">
+        <div class="modal-content">
+            <div class="section-header">
+                <div class="section-title" id="lbl-modal-title">নতুন ব্যয়</div>
+                <div class="icon-circle" onclick="closeModal('modal-exp')">✕</div>
+            </div>
+            <form id="form-exp">
+                <input type="hidden" id="edit-id">
+                <div class="input-group">
+                    <label class="input-label" id="lbl-f-desc">বিবরণ</label>
+                    <input type="text" id="f-desc" class="custom-input" placeholder="উদা: নাস্তা" required>
+                </div>
+                <div class="input-group">
+                    <label class="input-label" id="lbl-f-amount">পরিমাণ (৳)</label>
+                    <input type="number" id="f-amount" class="custom-input" placeholder="0.00" required>
+                </div>
+                <div class="input-group">
+                    <label class="input-label" id="lbl-f-cat">বিভাগ</label>
+                    <div id="cat-pills" class="pill-container"></div>
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <input type="text" id="new-cat" class="custom-input" style="padding: 10px 15px;" placeholder="নতুন বিভাগ">
+                        <button type="button" class="icon-circle" onclick="addCat()">+</button>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label class="input-label" id="lbl-f-date">তারিখ</label>
+                    <input type="date" id="f-date" class="custom-input">
+                </div>
+                <div class="input-group">
+                    <label class="input-label" id="lbl-f-notes">নোট</label>
+                    <input type="text" id="f-notes" class="custom-input" placeholder="ঐচ্ছিক">
+                </div>
+                <button type="submit" class="btn-primary" id="btn-f-save">সংরক্ষণ করুন</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Budget Modal -->
+    <div class="modal-overlay" id="modal-budget">
+        <div class="modal-content">
+            <div class="section-header">
+                <div class="section-title" id="lbl-b-modal-title">বাজেট সেট করুন</div>
+                <div class="icon-circle" onclick="closeModal('modal-budget')">✕</div>
+            </div>
+            <div class="input-group">
+                <label class="input-label" id="lbl-f-m-budget">মাসিক বাজেট (৳)</label>
+                <input type="number" id="f-m-budget" class="custom-input" placeholder="0">
+            </div>
+            <div class="input-group">
+                <label class="input-label" id="lbl-f-w-budget">সাপ্তাহিক বাজেট (৳)</label>
+                <input type="number" id="f-w-budget" class="custom-input" placeholder="0">
+            </div>
+            <button class="btn-primary" onclick="saveBudget()" id="btn-b-save">সংরক্ষণ করুন</button>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div class="modal-overlay" id="modal-hist">
+        <div class="modal-content" style="max-height: 80vh; overflow-y: auto;">
+            <div class="section-header">
+                <div class="section-title" id="lbl-h-modal-title">হিসাবের ইতিহাস</div>
+                <div class="icon-circle" onclick="closeModal('modal-hist')">✕</div>
+            </div>
+            <div id="hist-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- State ---
+        let exps = JSON.parse(localStorage.getItem('exps')) || [];
+        let cats = JSON.parse(localStorage.getItem('cats')) || ['খাদ্য', 'পরিবহন', 'বাজার', 'বিল', 'চিকিৎসা', 'শিক্ষা', 'বিনোদন'];
+        let bud = JSON.parse(localStorage.getItem('bud')) || { m: 0, w: 0 };
+        let lang = localStorage.getItem('lang') || 'bn';
+        let dark = localStorage.getItem('dark') !== 'light';
+        let selCat = cats[0];
+        let cHist = JSON.parse(localStorage.getItem('cHist')) || [];
+
+        const dict = {
+            bn: {
+                total: 'মোট ব্যয়', month: 'এই মাসে', week: 'এই সপ্তাহে', analysis: 'বিশ্লেষণ', recent: 'সাম্প্রতিক লেনদেন', viewAll: 'সব দেখুন',
+                allExp: 'সব লেনদেন', budget: 'বাজেট লক্ষ্য', mBudget: 'মাসিক বাজেট', wBudget: 'সাপ্তাহিক বাজেট', setBudget: 'বাজেট সেট করুন',
+                calc: 'ক্যালকুলেটর', hist: 'ইতিহাস', export: 'ডেটা এক্সপোর্ট', import: 'ডেটা ইমপোর্ট', reset: 'সব মুছুন',
+                navH: 'হোম', navE: 'ব্যয়', navB: 'বাজেট', navC: 'হিসাব', navP: 'প্রোফাইল',
+                newExp: 'নতুন ব্যয়', editExp: 'ব্যয় সম্পাদন', desc: 'বিবরণ', amount: 'পরিমাণ (৳)', category: 'বিভাগ', date: 'তারিখ', notes: 'নোট', save: 'সংরক্ষণ করুন',
+                confirmDel: 'আপনি কি নিশ্চিত?', confirmReset: 'সব ডেটা মুছে যাবে। আপনি কি নিশ্চিত?',
+                done: 'সফল হয়েছে!', exceeded: 'বাজেট অতিক্রম করেছে!', warning: 'বাজেট শেষ হতে চলেছে!', loadCalc: 'লোড করতে চান?'
+            },
+            en: {
+                total: 'Total Spent', month: 'This Month', week: 'This Week', analysis: 'Analysis', recent: 'Recent Transactions', viewAll: 'View All',
+                allExp: 'All Transactions', budget: 'Budget Target', mBudget: 'Monthly Budget', wBudget: 'Weekly Budget', setBudget: 'Set Budget',
+                calc: 'Calculator', hist: 'History', export: 'Export Data', import: 'Import Data', reset: 'Reset All',
+                navH: 'Home', navE: 'Expenses', navB: 'Budget', navC: 'Calc', navP: 'Profile',
+                newExp: 'New Expense', editExp: 'Edit Expense', desc: 'Description', amount: 'Amount (৳)', category: 'Category', date: 'Date', notes: 'Notes', save: 'Save Changes',
+                confirmDel: 'Are you sure?', confirmReset: 'Clear all data? Are you sure?',
+                done: 'Success!', exceeded: 'Budget Exceeded!', warning: 'Budget Low!', loadCalc: 'Load this calculation?'
+            }
+        };
+
+        // --- Init ---
+        function init() {
+            if (!dark) document.body.classList.add('light-mode');
+            updateUI();
+            refresh();
+            document.getElementById('f-date').valueAsDate = new Date();
+        }
+
+        function showToast(m) {
+            const t = document.getElementById('toast');
+            t.innerText = m; t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function toggleTheme() {
+            dark = !dark; document.body.classList.toggle('light-mode');
+            localStorage.setItem('dark', dark ? 'dark' : 'light');
+            document.getElementById('theme-btn').innerHTML = dark ? 
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>' : 
+                '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+            if(chart) {
+                chart.options.plugins.legend.labels.color = dark ? '#94A3B8' : '#64748B';
+                chart.update();
+            }
+        }
+
+        function toggleLanguage() {
+            lang = lang === 'bn' ? 'en' : 'bn';
+            localStorage.setItem('lang', lang);
+            updateUI(); refresh();
+        }
+
+        function updateUI() {
+            const t = dict[lang];
+            document.getElementById('app-title').innerText = lang === 'bn' ? 'হিসাব প্রো' : 'Hisab Pro';
+            document.getElementById('lbl-total-spent').innerText = t.total;
+            document.getElementById('lbl-monthly').innerText = t.month;
+            document.getElementById('lbl-weekly').innerText = t.week;
+            document.getElementById('lbl-analysis').innerText = t.analysis;
+            document.getElementById('lbl-recent').innerText = t.recent;
+            document.getElementById('lbl-view-all').innerText = t.viewAll;
+            document.getElementById('lbl-all-exp').innerText = t.allExp;
+            document.getElementById('lbl-budget-status').innerText = t.budget;
+            document.getElementById('lbl-m-budget').innerText = t.mBudget;
+            document.getElementById('lbl-w-budget').innerText = t.wBudget;
+            document.getElementById('btn-set-budget').innerText = t.setBudget;
+            document.getElementById('lbl-calculator').innerText = t.calc;
+            document.getElementById('lbl-history').innerText = t.hist;
+            document.getElementById('lbl-export').innerText = t.export;
+            document.getElementById('lbl-import').innerText = t.import;
+            document.getElementById('lbl-reset').innerText = t.reset;
+            document.getElementById('nav-h-t').innerText = t.navH;
+            document.getElementById('nav-e-t').innerText = t.navE;
+            document.getElementById('nav-b-t').innerText = t.navB;
+            document.getElementById('nav-c-t').innerText = t.navC;
+            document.getElementById('nav-p-t').innerText = t.navP;
+            document.getElementById('lang-btn').innerText = lang === 'bn' ? 'EN' : 'বাং';
+            
+            document.getElementById('lbl-modal-title').innerText = t.newExp;
+            document.getElementById('lbl-f-desc').innerText = t.desc;
+            document.getElementById('lbl-f-amount').innerText = t.amount;
+            document.getElementById('lbl-f-cat').innerText = t.category;
+            document.getElementById('lbl-f-date').innerText = t.date;
+            document.getElementById('lbl-f-notes').innerText = t.notes;
+            document.getElementById('btn-f-save').innerText = t.save;
+            
+            document.getElementById('lbl-b-modal-title').innerText = t.setBudget;
+            document.getElementById('lbl-f-m-budget').innerText = t.mBudget + ' (৳)';
+            document.getElementById('lbl-f-w-budget').innerText = t.wBudget + ' (৳)';
+            document.getElementById('btn-b-save').innerText = t.save;
+            document.getElementById('lbl-h-modal-title').innerText = t.hist;
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            const map = {'home-sec':'nav-h', 'exp-sec':'nav-e', 'budget-sec':'nav-b', 'calc-sec':'nav-c', 'prof-sec':'nav-p'};
+            document.getElementById(map[id]).classList.add('active');
+            if(id === 'home-sec') updateChart();
+        }
+
+        // --- Logic ---
+        function refresh() {
+            const total = exps.reduce((s, e) => s + e.a, 0);
+            const now = new Date();
+            const monthly = exps.filter(e => {
+                const d = new Date(e.d);
+                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+            }).reduce((s, e) => s + e.a, 0);
+
+            const startW = new Date(now); startW.setDate(now.getDate() - now.getDay()); startW.setHours(0,0,0,0);
+            const weekly = exps.filter(e => new Date(e.d) >= startW).reduce((s, e) => s + e.a, 0);
+
+            document.getElementById('val-total-spent').innerText = `৳ ${total.toLocaleString()}`;
+            document.getElementById('val-monthly').innerText = `৳ ${monthly.toLocaleString()}`;
+            document.getElementById('val-weekly').innerText = `৳ ${weekly.toLocaleString()}`;
+
+            // Budget UI
+            document.getElementById('txt-m-budget').innerText = `৳ ${monthly.toLocaleString()} / ৳ ${bud.m.toLocaleString()}`;
+            document.getElementById('txt-w-budget').innerText = `৳ ${weekly.toLocaleString()} / ৳ ${bud.w.toLocaleString()}`;
+            const mP = bud.m > 0 ? Math.min((monthly/bud.m)*100, 100) : 0;
+            const wP = bud.w > 0 ? Math.min((weekly/bud.w)*100, 100) : 0;
+            document.getElementById('bar-m-budget').style.width = mP + '%';
+            document.getElementById('bar-w-budget').style.width = wP + '%';
+
+            renderLists();
+            if(!chart) initChart(); else updateChart();
+        }
+
+        function renderLists() {
+            const sorted = [...exps].sort((a, b) => new Date(b.d) - new Date(a.d));
+            const itemHtml = (e) => `
+                <div class="expense-item" onclick="openExpModal(${e.id})">
+                    <div class="cat-icon">${e.c.charAt(0)}</div>
+                    <div class="exp-details">
+                        <div class="exp-name">${e.n}</div>
+                        <div class="exp-meta">${e.c} • ${new Date(e.d).toLocaleDateString(lang==='bn'?'bn-BD':'en-US')}</div>
+                    </div>
+                    <div class="exp-amount-group">
+                        <div class="exp-amount">৳ ${e.a}</div>
+                        <div class="exp-meta" onclick="event.stopPropagation(); delExp(${e.id})" style="color:var(--danger); cursor:pointer; margin-top:5px;">মুছুন</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('recent-list').innerHTML = sorted.slice(0, 4).map(itemHtml).join('') || '<p style="text-align:center; opacity:0.5; padding:20px;">No data</p>';
+            document.getElementById('full-list').innerHTML = sorted.map(itemHtml).join('') || '<p style="text-align:center; opacity:0.5; padding:20px;">No data</p>';
+        }
+
+        function openExpModal(id = null) {
+            const form = document.getElementById('form-exp'); form.reset();
+            document.getElementById('f-date').valueAsDate = new Date();
+            if(id) {
+                const e = exps.find(x => x.id === id);
+                if(e) {
+                    document.getElementById('edit-id').value = e.id;
+                    document.getElementById('f-desc').value = e.n;
+                    document.getElementById('f-amount').value = e.a;
+                    document.getElementById('f-date').value = e.d;
+                    document.getElementById('f-notes').value = e.notes || '';
+                    selCat = e.c;
+                    document.getElementById('lbl-modal-title').innerText = dict[lang].editExp;
+                }
+            } else {
+                document.getElementById('edit-id').value = '';
+                selCat = cats[0];
+                document.getElementById('lbl-modal-title').innerText = dict[lang].newExp;
+            }
+            renderPills();
+            document.getElementById('modal-exp').classList.add('active');
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function renderPills() {
+            const container = document.getElementById('cat-pills'); container.innerHTML = '';
+            cats.forEach(c => {
+                const p = document.createElement('div'); p.className = `cat-pill ${c === selCat ? 'active' : ''}`;
+                p.innerText = c; p.onclick = () => { selCat = c; renderPills(); };
+                container.appendChild(p);
+            });
+        }
+
+        function addCat() {
+            const n = document.getElementById('new-cat').value.trim();
+            if(n && !cats.includes(n)) { cats.push(n); localStorage.setItem('cats', JSON.stringify(cats)); selCat = n; renderPills(); document.getElementById('new-cat').value = ''; }
+        }
+
+        document.getElementById('form-exp').onsubmit = function(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const item = {
+                id: id ? parseInt(id) : Date.now(),
+                n: document.getElementById('f-desc').value,
+                a: parseFloat(document.getElementById('f-amount').value),
+                c: selCat, d: document.getElementById('f-date').value,
+                notes: document.getElementById('f-notes').value
+            };
+            if(id) exps[exps.findIndex(x => x.id === parseInt(id))] = item;
+            else exps.push(item);
+            localStorage.setItem('exps', JSON.stringify(exps));
+            closeModal('modal-exp'); refresh(); showToast(dict[lang].done);
+        };
+
+        function delExp(id) {
+            if(confirm(dict[lang].confirmDel)) { exps = exps.filter(x => x.id !== id); localStorage.setItem('exps', JSON.stringify(exps)); refresh(); }
+        }
+
+        // --- Budget ---
+        function openBudgetModal() {
+            document.getElementById('f-m-budget').value = bud.m || '';
+            document.getElementById('f-w-budget').value = bud.w || '';
+            document.getElementById('modal-budget').classList.add('active');
+        }
+        function saveBudget() {
+            bud.m = parseFloat(document.getElementById('f-m-budget').value) || 0;
+            bud.w = parseFloat(document.getElementById('f-w-budget').value) || 0;
+            localStorage.setItem('bud', JSON.stringify(bud));
+            closeModal('modal-budget'); refresh(); showToast(dict[lang].done);
+        }
+
+        // --- Calculator ---
+        let cV = '0', cP = '', cO = null;
+        function cNum(n) { if(cV==='0' && n!=='.') cV=n; else if(n==='.' && cV.includes('.')) return; else cV+=n; updateC(); }
+        function cOp(o) { if(cO) cEqual(); cP=cV; cO=o; cV='0'; updateC(); }
+        function cAction(a) { if(a==='AC') { cV='0'; cP=''; cO=null; } else cV=cV.slice(0,-1)||'0'; updateC(); }
+        function cEqual() {
+            if(!cO) return;
+            const p=parseFloat(cP), c=parseFloat(cV); let r=0; const exp=`${cP} ${cO} ${cV}`;
+            switch(cO) { case '+': r=p+c; break; case '-': r=p-c; break; case '*': r=p*c; break; case '/': r=p/c; break; case '%': r=p%c; break; }
+            cV=r.toString(); cHist.unshift({e:exp, r:cV}); if(cHist.length>20) cHist.pop();
+            localStorage.setItem('cHist', JSON.stringify(cHist)); cO=null; cP=''; updateC();
+        }
+        function updateC() { document.getElementById('calc-display').innerText = cV; document.getElementById('calc-hist').innerText = cO ? `${cP} ${cO}` : ''; }
+        function showCalcHistory() {
+            document.getElementById('hist-list').innerHTML = cHist.map((h, i) => `
+                <div class="expense-item" onclick="loadC(${i})">
+                    <div class="exp-details"><div class="exp-name">${h.e}</div><div class="exp-meta">= ${h.r}</div></div>
+                </div>
+            `).join('') || '<p style="text-align:center; padding:20px;">Empty</p>';
+            document.getElementById('modal-hist').classList.add('active');
+        }
+        function loadC(i) { if(confirm(dict[lang].loadCalc)) { cV=cHist[i].r; updateC(); closeModal('modal-hist'); } }
+
+        // --- Chart ---
+        let chart;
+        function initChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['#6366F1', '#A855F7', '#EC4899', '#EF4444', '#F59E0B', '#10B981', '#06B6D4'], borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom', labels: { color: dark ? '#94A3B8' : '#64748B', font: { family: 'Plus Jakarta Sans', weight: '700' }, padding: 20 } } } }
+            });
+        }
+        function updateChart() {
+            if(!chart) return;
+            const data = {}; exps.forEach(e => data[e.c] = (data[e.c] || 0) + e.a);
+            chart.data.labels = Object.keys(data); chart.data.datasets[0].data = Object.values(data); chart.update();
+        }
+
+        // --- Utils ---
+        function exportData() {
+            const blob = new Blob([JSON.stringify({exps, cats, bud, cHist})], {type:'application/json'});
+            const url = URL.createObjectURL(blob); const a = document.createElement('a');
+            a.href = url; a.download = `backup_${Date.now()}.json`; a.click();
+        }
+        function importData(e) {
+            const f = e.target.files[0]; if(!f) return;
+            const r = new FileReader(); r.onload = (x) => {
+                const d = JSON.parse(x.target.result);
+                exps = d.exps || []; cats = d.cats || cats; bud = d.bud || bud; cHist = d.cHist || [];
+                localStorage.setItem('exps', JSON.stringify(exps)); refresh(); showToast(dict[lang].done);
+            }; r.readAsText(f);
+        }
+        function resetApp() { if(confirm(dict[lang].confirmReset)) { localStorage.clear(); location.reload(); } }
+
+        if('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js');
+        init();
+    </script>
+</body>
+</html>
